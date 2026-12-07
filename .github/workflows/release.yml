@@ -1,0 +1,215 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-appimage:
+    name: Build AppImage (x86_64)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify build and tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build AppImage and blockmap
+        run: npx electron-builder --linux AppImage --x64 --publish never
+
+      - name: Upload AppImage artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: appimage-artifacts
+          path: |
+            release/*.AppImage
+            release/*.blockmap
+            release/latest-linux.yml
+
+  build-distro-packages:
+    name: Build .deb and .rpm (x86_64)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install RPM packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify build and tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build .deb and .rpm packages
+        run: npx electron-builder --linux deb rpm --x64 --publish never
+
+      - name: Upload distro package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: distro-artifacts
+          path: |
+            release/*.deb
+            release/*.rpm
+
+  smoke-test-deb:
+    name: Smoke Test .deb (Ubuntu 24.04)
+    needs:
+      - build-distro-packages
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+
+    steps:
+      - name: Download distro artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: distro-artifacts
+          path: packages
+
+      - name: Install .deb and verify metadata registration
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y desktop-file-utils shared-mime-info xdg-utils
+          apt-get install -y ./packages/*.deb
+          test -x "/opt/WhatsApp Desktop/whatsapp-linux"
+          test -f "/usr/share/applications/whatsapp-linux.desktop"
+          desktop-file-validate "/usr/share/applications/whatsapp-linux.desktop"
+          find /usr/share/icons/hicolor -name "whatsapp-linux.png" | grep -q .
+          MIME_HANDLER="$(XDG_DATA_DIRS=/usr/local/share:/usr/share xdg-mime query default x-scheme-handler/whatsapp)"
+          echo "Registered x-scheme-handler/whatsapp -> ${MIME_HANDLER}"
+          test "${MIME_HANDLER}" = "whatsapp-linux.desktop"
+
+  smoke-test-rpm:
+    name: Smoke Test .rpm (Fedora 41)
+    needs:
+      - build-distro-packages
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:41
+
+    steps:
+      - name: Download distro artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: distro-artifacts
+          path: packages
+
+      - name: Install .rpm and verify metadata registration
+        run: |
+          dnf install -y desktop-file-utils shared-mime-info xdg-utils
+          dnf install -y ./packages/*.rpm
+          test -x "/opt/WhatsApp Desktop/whatsapp-linux"
+          test -f "/usr/share/applications/whatsapp-linux.desktop"
+          desktop-file-validate "/usr/share/applications/whatsapp-linux.desktop"
+          find /usr/share/icons/hicolor -name "whatsapp-linux.png" | grep -q .
+          MIME_HANDLER="$(XDG_DATA_DIRS=/usr/local/share:/usr/share xdg-mime query default x-scheme-handler/whatsapp)"
+          echo "Registered x-scheme-handler/whatsapp -> ${MIME_HANDLER}"
+          test "${MIME_HANDLER}" = "whatsapp-linux.desktop"
+
+  build-flatpak:
+    name: Build Flatpak (x86_64)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Flatpak toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder python3-pip
+          python3 -m pip install --user "git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install Freedesktop runtime and Electron BaseApp
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub \
+            org.freedesktop.Platform//26.08 \
+            org.freedesktop.Sdk//26.08 \
+            org.electronjs.Electron2.BaseApp//26.08 \
+            org.freedesktop.Sdk.Extension.node22//26.08
+
+      - name: Generate offline npm sources for Flatpak
+        run: flatpak-node-generator npm package-lock.json -o build/flatpak/generated-sources.json
+
+      - name: Build Flatpak repository and export bundle
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            VERSION="dev"
+          fi
+          flatpak-builder --user --force-clean --repo=flatpak-repo flatpak-build build/flatpak/io.github.whatsapp-linux.yml
+          flatpak build-bundle flatpak-repo "whatsapp-linux-${VERSION}-x86_64.flatpak" io.github.whatsapp-linux
+
+      - name: Upload Flatpak bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-artifacts
+          path: "*.flatpak"
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - build-appimage
+      - build-flatpak
+      - build-distro-packages
+      - smoke-test-deb
+      - smoke-test-rpm
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: dist-release
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist-release/*

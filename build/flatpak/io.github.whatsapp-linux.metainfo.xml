@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.whatsapp-linux</id>
+  <name>WhatsApp Desktop</name>
+  <summary>Hardened Electron desktop client for WhatsApp Web on Linux</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <description>
+    <p>
+      Unofficial hardened Electron desktop wrapper around WhatsApp Web for Linux
+      with Wayland and X11 support, PipeWire screen sharing, system tray presence,
+      unread badges, desktop notifications with optional preview masking, and
+      whatsapp:// deep-link integration.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.whatsapp-linux.desktop</launchable>
+
+  <url type="homepage">https://github.com/chandanv89/whatsapp-linux</url>
+  <url type="bugtracker">https://github.com/chandanv89/whatsapp-linux/issues</url>
+
+  <developer id="io.github.chandanv89">
+    <name>whatsapp-linux contributors</name>
+  </developer>
+
+  <categories>
+    <category>Network</category>
+    <category>InstantMessaging</category>
+    <category>Chat</category>
+  </categories>
+
+  <provides>
+    <mediatype>x-scheme-handler/whatsapp</mediatype>
+  </provides>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-audio">intense</content_attribute>
+    <content_attribute id="social-contacts">intense</content_attribute>
+  </content_rating>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-05">
+      <description>
+        <p>Initial Linux desktop release with hardened Electron shell, system tray, native notifications, and deep-link handling.</p>
+      </description>
+    </release>
+  </releases>
+</component>

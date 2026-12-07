@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=WhatsApp Desktop
+Comment=Hardened Electron desktop shell for WhatsApp Web on Linux
+Exec=whatsapp-linux %U
+Icon=io.github.whatsapp-linux
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+MimeType=x-scheme-handler/whatsapp;
+StartupNotify=true
+StartupWMClass=whatsapp-linux-desktop
+Keywords=whatsapp;messaging;chat;

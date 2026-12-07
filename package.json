@@ -1,0 +1,36 @@
+{
+  "name": "whatsapp-linux",
+  "productName": "WhatsApp Desktop",
+  "version": "1.0.0",
+  "description": "Hardened Electron desktop shell for WhatsApp Web on Linux",
+  "author": "chandanv89",
+  "license": "MIT",
+  "main": "dist/main/index.js",
+  "desktopName": "com.github.chandanv89.whatsapplinux",
+  "homepage": "https://github.com/chandanv89/whatsapp-linux",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "start": "npm run build && electron .",
+    "dev": "tsc -w -p tsconfig.json",
+    "dist:appimage": "npm run build && electron-builder --linux AppImage --x64 --publish never",
+    "dist:deb": "npm run build && electron-builder --linux deb --x64 --publish never",
+    "dist:rpm": "npm run build && electron-builder --linux rpm --x64 --publish never",
+    "dist:linux": "npm run build && electron-builder --linux AppImage deb rpm --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-store": "^10.0.0",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "^35.7.5",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.7.0"
+  },
+  "allowScripts": {
+    "electron@35.7.5": true
+  }
+}

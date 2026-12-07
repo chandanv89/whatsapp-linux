@@ -1,0 +1,90 @@
+appId: io.github.whatsapp-linux
+productName: WhatsApp Desktop
+executableName: whatsapp-linux
+copyright: Copyright © 2026 chandanv89
+asar: true
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - package.json
+  - "!dist-test/**"
+  - "!test/**"
+  - "!docs/**"
+
+publish:
+  provider: github
+  owner: chandanv89
+  repo: whatsapp-linux
+  releaseType: release
+
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+    - target: rpm
+      arch:
+        - x64
+  icon: build/icons
+  maintainer: chandanv89 <chandanv89@gmail.com>
+  category: Network;InstantMessaging;Chat;
+  synopsis: Hardened Electron desktop shell for WhatsApp Web on Linux
+  description: >-
+    Unofficial hardened Electron desktop client for WhatsApp Web on Linux with
+    Wayland/X11 support, PipeWire screen sharing, system tray presence, native
+    notifications, and `whatsapp://` deep-link integration.
+  mimeTypes:
+    - x-scheme-handler/whatsapp
+  desktop:
+    entry:
+      Name: WhatsApp Desktop
+      StartupWMClass: whatsapp-linux
+      StartupNotify: "true"
+      MimeType: x-scheme-handler/whatsapp;
+      Categories: Network;InstantMessaging;Chat;
+
+appImage:
+  artifactName: ${name}-${version}-${arch}.${ext}
+  compression: zstd
+
+deb:
+  artifactName: ${name}_${version}_${arch}.${ext}
+  packageCategory: net
+  priority: optional
+  afterInstall: build/linux/postinst.sh
+  afterRemove: build/linux/postrm.sh
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+  recommends:
+    - libappindicator3-1
+
+rpm:
+  artifactName: ${name}-${version}.${arch}.${ext}
+  packageCategory: Applications/Internet
+  afterInstall: build/linux/postinst.sh
+  afterRemove: build/linux/postrm.sh
+  depends:
+    - gtk3
+    - libnotify
+    - nss
+    - libXScrnSaver
+    - libXtst
+    - xdg-utils
+    - at-spi2-core
+    - libuuid
+    - libsecret
