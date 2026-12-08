@@ -1,52 +1,79 @@
 app-id: io.github.whatsapp-linux
 runtime: org.freedesktop.Platform
-runtime-version: "26.08"
+runtime-version: '23.08' # or your current runtime version
 sdk: org.freedesktop.Sdk
-base: org.electronjs.Electron2.BaseApp
-base-version: "26.08"
-sdk-extensions:
-  - org.freedesktop.Sdk.Extension.node22
 command: whatsapp-linux
-separate-locales: false
-
 finish-args:
+  - --socket=x11
+  - --socket=wayland
   - --share=ipc
   - --share=network
-  - --socket=wayland
-  - --socket=fallback-x11
-  - --socket=pulseaudio
   - --device=dri
-  - --talk-name=org.freedesktop.Notifications
-  - --talk-name=org.kde.StatusNotifierWatcher
-  - --talk-name=org.freedesktop.portal.Desktop
-  - --talk-name=org.freedesktop.portal.Background
 
 modules:
   - name: whatsapp-linux
     buildsystem: simple
-    build-options:
-      append-path: /usr/lib/sdk/node22/bin
-      env:
-        XDG_CACHE_HOME: /run/build/whatsapp-linux/flatpak-node/cache
-        npm_config_cache: /run/build/whatsapp-linux/flatpak-node/npm-cache
-        npm_config_offline: "true"
-        ELECTRON_CACHE: /run/build/whatsapp-linux/flatpak-node/electron-cache
-        electron_config_cache: /run/build/whatsapp-linux/flatpak-node/electron-cache
     build-commands:
+      - export ELECTRON_SKIP_BINARY_DOWNLOAD=1
       - npm ci --offline --ignore-scripts
-      - node node_modules/electron/install.js
       - npm run build
-      - install -d /app/main
-      - cp -r dist node_modules package.json /app/main/
-      - install -Dm755 build/flatpak/launch.sh /app/bin/whatsapp-linux
-      - install -Dm644 build/flatpak/io.github.whatsapp-linux.desktop /app/share/applications/io.github.whatsapp-linux.desktop
-      - install -Dm644 build/flatpak/io.github.whatsapp-linux.metainfo.xml /app/share/metainfo/io.github.whatsapp-linux.metainfo.xml
-      - |
-        for size in 16 32 48 64 128 256 512; do
-          install -Dm644 "build/icons/${size}x${size}.png" \
-            "/app/share/icons/hicolor/${size}x${size}/apps/io.github.whatsapp-linux.png"
-        done
+      - mkdir -p /app/bin /app/share/whatsapp-linux
+      # Copy your built files / electron app output here
     sources:
       - type: dir
         path: ../..
-      - generated-sources.json
+      # If you are using flatpak-node-generator, your generated node-sources.json goes here:
+      - node-sources.json
+
+# app-id: io.github.whatsapp-linux
+# runtime: org.freedesktop.Platform
+# runtime-version: "26.08"
+# sdk: org.freedesktop.Sdk
+# base: org.electronjs.Electron2.BaseApp
+# base-version: "26.08"
+# sdk-extensions:
+#   - org.freedesktop.Sdk.Extension.node22
+# command: whatsapp-linux
+# separate-locales: false
+
+# finish-args:
+#   - --share=ipc
+#   - --share=network
+#   - --socket=wayland
+#   - --socket=fallback-x11
+#   - --socket=pulseaudio
+#   - --device=dri
+#   - --talk-name=org.freedesktop.Notifications
+#   - --talk-name=org.kde.StatusNotifierWatcher
+#   - --talk-name=org.freedesktop.portal.Desktop
+#   - --talk-name=org.freedesktop.portal.Background
+
+# modules:
+#   - name: whatsapp-linux
+#     buildsystem: simple
+#     build-options:
+#       append-path: /usr/lib/sdk/node22/bin
+#       env:
+#         XDG_CACHE_HOME: /run/build/whatsapp-linux/flatpak-node/cache
+#         npm_config_cache: /run/build/whatsapp-linux/flatpak-node/npm-cache
+#         npm_config_offline: "true"
+#         ELECTRON_CACHE: /run/build/whatsapp-linux/flatpak-node/electron-cache
+#         electron_config_cache: /run/build/whatsapp-linux/flatpak-node/electron-cache
+#     build-commands:
+#       - npm ci --offline --ignore-scripts
+#       - node node_modules/electron/install.js
+#       - npm run build
+#       - install -d /app/main
+#       - cp -r dist node_modules package.json /app/main/
+#       - install -Dm755 build/flatpak/launch.sh /app/bin/whatsapp-linux
+#       - install -Dm644 build/flatpak/io.github.whatsapp-linux.desktop /app/share/applications/io.github.whatsapp-linux.desktop
+#       - install -Dm644 build/flatpak/io.github.whatsapp-linux.metainfo.xml /app/share/metainfo/io.github.whatsapp-linux.metainfo.xml
+#       - |
+#         for size in 16 32 48 64 128 256 512; do
+#           install -Dm644 "build/icons/${size}x${size}.png" \
+#             "/app/share/icons/hicolor/${size}x${size}/apps/io.github.whatsapp-linux.png"
+#         done
+#     sources:
+#       - type: dir
+#         path: ../..
+#       - generated-sources.json
